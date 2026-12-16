@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campo de propósitos 2027</title>
+<meta name="claude:search" content="Un campo nocturno en 3D donde cada persona planta un cohete de pirotecnia con su nombre y su propósito de año nuevo. Se puede girar la cámara, tocar un cohete para leer su propósito y lanzarlo para ver estallar fuegos artificiales. Es un muro de propósitos o tablero de deseos de fin de año.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070b1f;--panel:rgba(14,20,52,.86);--line:rgba(255,255,255,.12);--ink:#f4f1ff;--soft:#b9bde0;--gold:#ffc93c;--red:#ff3b5c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden}
+#scene{position:fixed;inset:0}
+#scene canvas{display:block;touch-action:none}
+h1{font:400 clamp(30px,5vw,48px)/1.05 "Lilita One",Nunito,sans-serif;margin:0;color:var(--gold);text-shadow:0 2px 18px rgba(255,170,40,.35)}
+header{position:fixed;top:16px;left:16px;max-width:min(440px,calc(100% - 32px));pointer-events:none}
+header p{margin:6px 0 0;color:var(--soft);font-weight:600}
+#count{color:var(--ink);font-weight:800}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.tools{position:fixed;left:16px;bottom:16px;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100% - 32px)}
+input,textarea,button{font:inherit;color:inherit}
+input,textarea{width:100%;font-size:16px;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink)}
+textarea{resize:vertical;min-height:88px}
+input:focus-visible,textarea:focus-visible,button:focus-visible,.sw input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+button{min-height:44px;border:0;border-radius:12px;padding:0 18px;font-weight:800;cursor:pointer;background:rgba(255,255,255,.1);color:var(--ink)}
+button:hover{background:rgba(255,255,255,.18)}
+button.main{background:var(--gold);color:#2a1600}
+button.main:hover{background:#ffd866}
+button:disabled{opacity:.5;cursor:default}
+#search{width:220px;background:var(--panel);backdrop-filter:blur(10px)}
+.tools button{background:var(--panel);border:1px solid var(--line)}
+#form{position:fixed;top:16px;right:16px;width:340px;padding:20px;display:grid;gap:12px}
+#form h2,#card h2{margin:0;font:400 24px/1.1 "Lilita One",Nunito,sans-serif}
+label{display:grid;gap:6px;font-weight:700;font-size:14px;color:var(--soft)}
+.sws{display:flex;gap:10px;flex-wrap:wrap}
+.sw{position:relative}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw span{display:block;width:34px;height:34px;border-radius:50%;background:var(--c);border:3px solid transparent;cursor:pointer}
+.sw input:checked+span{border-color:#fff;box-shadow:0 0 0 2px var(--c)}
+.hint{font-size:13px;color:var(--soft);margin:0}
+#msg{min-height:1.2em;margin:0;font-size:14px;font-weight:700;color:var(--gold)}
+#card{position:fixed;left:16px;bottom:76px;width:min(380px,calc(100% - 32px));padding:20px;display:grid;gap:10px}
+#card[hidden]{display:none}
+#card .who{display:flex;align-items:center;gap:10px}
+#card .dot{width:14px;height:14px;border-radius:50%;flex:none}
+#card blockquote{margin:0;font-size:19px;line-height:1.4;font-weight:600;overflow-wrap:anywhere}
+#card .when{font-size:13px;color:var(--soft)}
+#card .row{display:flex;gap:8px;flex-wrap:wrap}
+#close{position:absolute;top:8px;right:8px;width:44px;padding:0;background:none;font-size:22px}
+#tip{position:fixed;pointer-events:none;padding:6px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-weight:800;font-size:14px;opacity:0;transform:translate(12px,-120%);white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+#open{display:none}
+@media(max-width:760px){
+ header{top:12px;left:12px}
+ header p{font-size:14px}
+ #open{display:block;position:fixed;right:12px;bottom:12px}
+ .tools{left:12px;bottom:12px;max-width:calc(100% - 210px)}
+ #search{width:100%}
+ #all{display:none}
+ #form{top:auto;bottom:0;left:0;right:0;width:auto;border-radius:18px 18px 0 0;transform:translateY(105%);transition:transform .25s;z-index:5;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+ #form.open{transform:none}
+ #card{left:12px;right:12px;width:auto;bottom:68px}
+}
+@media(prefers-reduced-motion:reduce){#form{transition:none}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+
+<header>
+ <h1>Campo de propósitos 2027</h1>
+ <p>Cada cohete es el propósito de alguien. Toca uno para leerlo y lanzarlo.</p>
+ <p id="count">Preparando el campo…</p>
+</header>
+
+<form id="form" class="panel" autocomplete="off">
+ <h2>Planta tu cohete</h2>
+ <label>Tu nombre<input id="nombre" maxlength="40" required placeholder="Ej. Mariana"></label>
+ <label>Tu propósito para 2027<textarea id="proposito" maxlength="200" required placeholder="Ej. Aprender a nadar antes del verano"></textarea></label>
+ <label>Color del cohete<div class="sws" id="sws"></div></label>
+ <button class="main" id="plant" type="submit">Plantar cohete</button>
+ <p id="msg" role="status"></p>
+ <button type="button" id="hide" hidden>Cerrar</button>
+</form>
+
+<div class="tools">
+ <input id="search" type="search" placeholder="Buscar un nombre" aria-label="Buscar un cohete por nombre">
+ <button id="all" type="button">Lanzar todos</button>
+</div>
+<button id="open" class="main" type="button">Plantar mi cohete</button>
+
+<aside id="card" class="panel" hidden aria-live="polite">
+ <button id="close" type="button" aria-label="Cerrar">×</button>
+ <div class="who"><span class="dot" id="cdot"></span><h2 id="cname"></h2></div>
+ <blockquote id="ctext"></blockquote>
+ <div class="when" id="cwhen"></div>
+ <div class="row"><button class="main" id="go" type="button">Lanzar</button><button id="del" type="button" hidden>Quitar mi cohete</button></div>
+</aside>
+<div id="tip"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const COLORS = ['#ff3b5c', '#ffb627', '#2ec4ff', '#9b5cff', '#3ddc97', '#ff7a1a'];
+const NAMES = ['Rojo', 'Dorado', 'Azul', 'Morado', 'Verde', 'Naranja'];
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const countEl = $('#count'), msg = $('#msg'), form = $('#form');
+
+$('#sws').innerHTML = COLORS.map((c, i) =>
+  `<label class="sw" style="--c:${c}"><input type="radio" name="color" value="${c}" aria-label="${NAMES[i]}" ${i === 0 ? 'checked' : ''}><span></span></label>`).join('');
+
+let mine = new Set();
+try { mine = new Set(JSON.parse(localStorage.getItem('cohetes-mios') || '[]')); } catch (e) {}
+const saveMine = () => { try { localStorage.setItem('cohetes-mios', JSON.stringify([...mine])); } catch (e) {} };
+
+if (!window.THREE || !THREE.OrbitControls) {
+  countEl.textContent = 'No se pudo cargar la vista 3D. Recarga la página.';
+  throw new Error('three missing');
+}
+
+/* ---------- escena ---------- */
+const wrap = $('#scene');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+wrap.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#070b1f');
+scene.fog = new THREE.Fog('#070b1f', 45, 150);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 600);
+camera.position.set(0, 8, 17);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 2, 0);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.48;
+controls.minDistance = 4;
+controls.maxDistance = 110;
+controls.autoRotate = !still;
+controls.autoRotateSpeed = 0.35;
+
+scene.add(new THREE.HemisphereLight('#8597ff', '#14301f', 0.75));
+const moonLight = new THREE.DirectionalLight('#d6deff', 0.85);
+moonLight.position.set(-30, 40, -20);
+scene.add(moonLight);
+const flash = new THREE.PointLight('#ffffff', 0, 60, 2);
+scene.add(flash);
+
+const ground = new THREE.Mesh(new THREE.CircleGeometry(220, 64), new THREE.MeshLambertMaterial({ color: '#122a20' }));
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+
+// pasto
+const tuftGeo = new THREE.ConeGeometry(0.06, 0.4, 3);
+const tufts = new THREE.InstancedMesh(tuftGeo, new THREE.MeshLambertMaterial({ color: '#2b5a3a' }), 2500);
+const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3();
+for (let i = 0; i < 2500; i++) {
+  const r = 3 + Math.random() * 80, a = Math.random() * Math.PI * 2;
+  e3.set((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5);
+  q.setFromEuler(e3);
+  const k = 0.6 + Math.random() * 1.2;
+  s3.set(k, k, k);
+  v3.set(Math.cos(a) * r, 0.15 * k, Math.sin(a) * r);
+  m4.compose(v3, q, s3);
+  tufts.setMatrixAt(i, m4);
+}
+scene.add(tufts);
+
+// estrellas y luna
+{
+  const n = 1800, p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const th = Math.random() * Math.PI * 2, ph = Math.acos(Math.random() * 0.95);
+    p[i * 3] = 300 * Math.sin(ph) * Math.cos(th);
+    p[i * 3 + 1] = 300 * Math.cos(ph) + 10;
+    p[i * 3 + 2] = 300 * Math.sin(ph) * Math.sin(th);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 1.6, sizeAttenuation: false, fog: false })));
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(9, 32, 16), new THREE.MeshBasicMaterial({ color: '#fff4d6', fog: false }));
+  moon.position.set(-140, 120, -220);
+  scene.add(moon);
+}
+
+/* ---------- cohetes ---------- */
+const G = {
+  stick: new THREE.CylinderGeometry(0.035, 0.035, 2.4, 6),
+  body: new THREE.CylinderGeometry(0.17, 0.17, 1, 18),
+  band: new THREE.CylinderGeometry(0.177, 0.177, 0.09, 18),
+  cone: new THREE.ConeGeometry(0.2, 0.45, 18),
+  fuse: new THREE.CylinderGeometry(0.014, 0.014, 0.28, 4),
+  ring: new THREE.RingGeometry(0.45, 0.6, 32)
+};
+const M = {
+  stick: new THREE.MeshLambertMaterial({ color: '#b48a5a' }),
+  band: new THREE.MeshStandardMaterial({ color: '#fff6e0', roughness: 0.5 }),
+  fuse: new THREE.MeshBasicMaterial({ color: '#2a2a2a' })
+};
+const mats = {};
+const mat = c => mats[c] || (mats[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.4, metalness: 0.15, emissive: c, emissiveIntensity: 0.12 }));
+
+function makeRocket(color) {
+  const g = new THREE.Group();
+  const add = (geo, m, y) => { const o = new THREE.Mesh(geo, m); o.position.y = y; g.add(o); };
+  add(G.stick, M.stick, 1.2);
+  add(G.body, mat(color), 2.5);
+  add(G.band, M.band, 2.22);
+  add(G.band, M.band, 2.78);
+  add(G.cone, mat(color), 3.225);
+  add(G.fuse, M.fuse, 1.88);
+  return g;
+}
+
+const ring = new THREE.Mesh(G.ring, new THREE.MeshBasicMaterial({ color: '#ffc93c', transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
+ring.rotation.x = -Math.PI / 2;
+ring.visible = false;
+scene.add(ring);
+
+function spot(i) {
+  const r = i ? 1.6 * Math.sqrt(i) + 1 : 0, a = i * 2.39996;
+  return [r * Math.cos(a), r * Math.sin(a)];
+}
+function hash(s) { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); }
+
+const rockets = new Map();
+let sel = null, pending = null;
+
+function clean(snap) {
+  const v = snap.data() || {};
+  return {
+    id: snap.id,
+    nombre: String(v.nombre || 'Anónimo').slice(0, 40),
+    proposito: String(v.proposito || '').slice(0, 200),
+    color: COLORS.includes(v.color) ? v.color : COLORS[hash(snap.id) % COLORS.length],
+    creado: Number(v.creado) || 0
+  };
+}
+
+function sync(list) {
+  list.sort((a, b) => a.creado - b.creado || (a.id < b.id ? -1 : 1));
+  const seen = new Set();
+  list.forEach((d, i) => {
+    seen.add(d.id);
+    let r = rockets.get(d.id);
+    if (!r || r.d.color !== d.color) {
+      if (r) scene.remove(r.g);
+      const g = makeRocket(d.color);
+      g.userData.id = d.id;
+      const h = hash(d.id);
+      g.rotation.set(((h % 97) / 97 - 0.5) * 0.14, (h % 360) * Math.PI / 180, ((h % 89) / 89 - 0.5) * 0.14);
+      g.scale.setScalar(0.001);
+      scene.add(g);
+      r = { g, grow: -Math.min(i, 40) * 0.03 };
+      rockets.set(d.id, r);
+    }
+    r.d = d;
+    const [x, z] = spot(i);
+    r.g.position.set(x, 0, z);
+  });
+  for (const [id, r] of rockets) if (!seen.has(id)) {
+    scene.remove(r.g);
+    rockets.delete(id);
+    if (sel === id) closeCard();
+  }
+  const n = rockets.size;
+  countEl.textContent = n ? `${n} ${n === 1 ? 'cohete plantado' : 'cohetes plantados'}` : 'Aún no hay cohetes. Planta el primero.';
+  if (sel && rockets.has(sel)) showCard(sel, false);
+  if (pending && rockets.has(pending)) { const id = pending; pending = null; showCard(id, true); }
+}
+
+/* ---------- tarjeta ---------- */
+const card = $('#card');
+function showCard(id, move) {
+  const r = rockets.get(id);
+  if (!r) return;
+  sel = id;
+  $('#cname').textContent = r.d.nombre;
+  $('#ctext').textContent = r.d.proposito;
+  $('#cdot').style.background = r.d.color;
+  $('#cwhen').textContent = r.d.creado ? 'Plantado el ' + new Date(r.d.creado).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  $('#del').hidden = !mine.has(id);
+  card.hidden = false;
+  ring.visible = true;
+  ring.position.set(r.g.position.x, 0.03, r.g.position.z);
+  if (move) flyTo(r.g.position);
+}
+function closeCard() { sel = null; card.hidden = true; ring.visible = false; }
+$('#close').onclick = closeCard;
+$('#go').onclick = () => { const r = rockets.get(sel); if (r) launch(r, 0); };
+$('#del').onclick = async () => {
+  if (!db || !sel) return;
+  const id = sel;
+  try { await db.doc('cohetes/' + id).delete(); mine.delete(id); saveMine(); closeCard(); }
+  catch (e) { $('#cwhen').textContent = 'No se pudo quitar el cohete.'; }
+};
+
+let fly = null;
+function flyTo(p) {
+  controls.autoRotate = false;
+  const t = new THREE.Vector3(p.x, 2.4, p.z);
+  const dir = camera.position.clone().sub(controls.target).setY(0).normalize();
+  fly = { t, c: t.clone().addScaledVector(dir, 8).setY(5.5) };
+}
+
+/* ---------- partículas ---------- */
+const MAXP = 9000;
+const pPos = new Float32Array(MAXP * 3).fill(-9999), pCol = new Float32Array(MAXP * 3);
+const pVel = new Float32Array(MAXP * 3), pBase = new Float32Array(MAXP * 3), pLife = new Float32Array(MAXP);
+let pHead = 0;
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+const pts = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.38, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+pts.frustumCulled = false;
+scene.add(pts);
+const tmpC = new THREE.Color();
+function emit(x, y, z, vx, vy, vz, c, life) {
+  const i = pHead, j = i * 3;
+  pHead = (pHead + 1) % MAXP;
+  pPos[j] = x; pPos[j + 1] = y; pPos[j + 2] = z;
+  pVel[j] = vx; pVel[j + 1] = vy; pVel[j + 2] = vz;
+  pBase[j] = c.r; pBase[j + 1] = c.g; pBase[j + 2] = c.b;
+  pLife[i] = life;
+}
+const white = new THREE.Color('#fff3d0'), spark = new THREE.Color('#ffb347');
+function explode(p, color) {
+  const c = new THREE.Color(color), n = 220, sp = 9 + Math.random() * 4;
+  for (let i = 0; i < n; i++) {
+    const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+    const k = sp * (0.85 + Math.random() * 0.15);
+    emit(p.x, p.y, p.z, s * Math.cos(th) * k, u * k, s * Math.sin(th) * k, Math.random() < 0.25 ? white : c, 1.5 + Math.random() * 0.9);
+  }
+  flash.color.set(color);
+  flash.position.copy(p);
+  flash.intensity = 6;
+}
+
+const shots = [];
+function launch(r, delay) {
+  if (r.flying) return;
+  r.flying = true;
+  shots.push({ r, delay, g: null, v: 0, peak: 16 + Math.random() * 10 });
+}
+$('#all').onclick = () => {
+  controls.autoRotate = false;
+  const list = [...rockets.values()].slice(-60);
+  list.forEach((r, i) => launch(r, i * 0.22 + Math.random() * 0.1));
+  if (list.length) fly = { t: new THREE.Vector3(0, 10, 0), c: new THREE.Vector3(0, 9, Math.max(26, Math.sqrt(list.length) * 6)) };
+};
+
+/* ---------- interacción ---------- */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), tip = $('#tip');
+function pick(ev) {
+  const b = renderer.domElement.getBoundingClientRect();
+  ptr.set(((ev.clientX - b.left) / b.width) * 2 - 1, -((ev.clientY - b.top) / b.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects([...rockets.values()].filter(r => r.g.visible).map(r => r.g), true)[0];
+  return hit ? hit.object.parent.userData.id : null;
+}
+let down = null;
+renderer.domElement.addEventListener('pointerdown', ev => { down = [ev.clientX, ev.clientY]; controls.autoRotate = false; fly = null; });
+renderer.domElement.addEventListener('pointerup', ev => {
+  if (!down || Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 6) return;
+  const id = pick(ev);
+  if (id) showCard(id, true); else closeCard();
+});
+renderer.domElement.addEventListener('pointermove', ev => {
+  if (ev.pointerType !== 'mouse') return;
+  const id = pick(ev), r = id && rockets.get(id);
+  renderer.domElement.style.cursor = r ? 'pointer' : 'grab';
+  tip.style.opacity = r ? 1 : 0;
+  if (r) { tip.textContent = r.d.nombre; tip.style.left = ev.clientX + 'px'; tip.style.top = ev.clientY + 'px'; }
+});
+renderer.domElement.addEventListener('pointerleave', () => { tip.style.opacity = 0; });
+
+$('#search').addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter') return;
+  const qs = ev.target.value.trim().toLowerCase();
+  if (!qs) return;
+  const r = [...rockets.values()].reverse().find(r => r.d.nombre.toLowerCase().includes(qs));
+  if (r) showCard(r.g.userData.id, true);
+  else { ev.target.value = ''; ev.target.placeholder = 'Sin resultados'; }
+});
+
+$('#open').onclick = () => { form.classList.add('open'); $('#hide').hidden = false; $('#nombre').focus(); };
+$('#hide').onclick = () => { form.classList.remove('open'); $('#hide').hidden = true; };
+
+/* ---------- base de datos ---------- */
+let db = null, loaded = false;
+const timer = setTimeout(() => { if (!loaded) countEl.textContent = 'El campo tarda en responder. Revisa tu conexión.'; }, 10000);
+(async () => {
+  try { db = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch (e) { db = null; }
+  if (!db) {
+    clearTimeout(timer);
+    countEl.textContent = 'Inicia sesión en Claude para ver el campo y plantar tu cohete.';
+    $('#plant').disabled = true;
+    return;
+  }
+  db.collection('cohetes').onSnapshot(s => {
+    loaded = true;
+    clearTimeout(timer);
+    sync(s.docs.map(clean));
+  }, () => { clearTimeout(timer); countEl.textContent = 'No se pudo leer el campo. Recarga la página.'; });
+})();
+
+form.addEventListener('submit', async ev => {
+  ev.preventDefault();
+  if (!db) return;
+  const nombre = $('#nombre').value.trim(), proposito = $('#proposito').value.trim();
+  if (!nombre || !proposito) { msg.textContent = 'Escribe tu nombre y tu propósito.'; return; }
+  const color = (form.querySelector('input[name=color]:checked') || {}).value || COLORS[0];
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const btn = $('#plant');
+  btn.disabled = true;
+  msg.textContent = 'Plantando…';
+  try {
+    await db.doc('cohetes/' + id).set({ nombre, proposito, color, creado: Date.now() });
+    mine.add(id); saveMine();
+    pending = id;
+    if (rockets.has(id)) { pending = null; showCard(id, true); }
+    form.reset();
+    form.querySelector('input[name=color]').checked = true;
+    msg.textContent = '¡Listo! Tu cohete ya está en el campo.';
+    form.classList.remove('open'); $('#hide').hidden = true;
+  } catch (e) {
+    msg.textContent = 'No se pudo plantar. Puede que solo tengas permiso para ver.';
+  }
+  btn.disabled = false;
+});
+
+/* ---------- animación ---------- */
+const ro = new ResizeObserver(() => {
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+});
+ro.observe(wrap);
+
+const clock = new THREE.Clock();
+const back = x => { const c = 1.7; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; };
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+
+  for (const r of rockets.values()) if (r.grow < 1) {
+    r.grow = Math.min(1, r.grow + dt * 1.8);
+    r.g.scale.setScalar(Math.max(0.001, back(Math.max(0, r.grow))));
+  }
+
+  for (let i = shots.length - 1; i >= 0; i--) {
+    const s = shots[i];
+    if (s.delay > 0) { s.delay -= dt; continue; }
+    if (!s.g) {
+      if (!rockets.has(s.r.g.userData.id)) { s.r.flying = false; shots.splice(i, 1); continue; }
+      s.g = makeRocket(s.r.d.color);
+      s.g.position.copy(s.r.g.position);
+      scene.add(s.g);
+      s.r.g.visible = false;
+    }
+    s.v += 26 * dt;
+    s.g.position.y += s.v * dt;
+    s.g.rotation.y += dt * 8;
+    const p = s.g.position;
+    for (let k = 0; k < 3; k++) emit(p.x + (Math.random() - 0.5) * 0.1, p.y + 1.8, p.z + (Math.random() - 0.5) * 0.1, (Math.random() - 0.5) * 1.2, -2 - Math.random() * 3, (Math.random() - 0.5) * 1.2, spark, 0.45 + Math.random() * 0.3);
+    if (p.y > s.peak) {
+      explode(new THREE.Vector3(p.x, p.y + 3.2, p.z), s.r.d.color);
+      scene.remove(s.g);
+      s.r.g.visible = true;
+      s.r.g.scale.setScalar(0.001);
+      s.r.grow = -0.6;
+      s.r.flying = false;
+      shots.splice(i, 1);
+    }
+  }
+
+  for (let i = 0; i < MAXP; i++) {
+    const j = i * 3;
+    if (pLife[i] <= 0) continue;
+    pLife[i] -= dt;
+    if (pLife[i] <= 0) { pPos[j + 1] = -9999; pCol[j] = pCol[j + 1] = pCol[j + 2] = 0; continue; }
+    const drag = 1 - 1.3 * dt;
+    pVel[j] *= drag; pVel[j + 1] = pVel[j + 1] * drag - 5 * dt; pVel[j + 2] *= drag;
+    pPos[j] += pVel[j] * dt; pPos[j + 1] += pVel[j + 1] * dt; pPos[j + 2] += pVel[j + 2] * dt;
+    const k = Math.min(1, pLife[i] * 1.4) * (0.75 + 0.25 * Math.sin(t * 30 + i));
+    pCol[j] = pBase[j] * k; pCol[j + 1] = pBase[j + 1] * k; pCol[j + 2] = pBase[j + 2] * k;
+  }
+  pGeo.attributes.position.needsUpdate = true;
+  pGeo.attributes.color.needsUpdate = true;
+  flash.intensity *= 1 - 3 * dt;
+
+  if (ring.visible) ring.material.opacity = 0.6 + 0.3 * Math.sin(t * 4);
+
+  if (fly) {
+    controls.target.lerp(fly.t, 0.06);
+    camera.position.lerp(fly.c, 0.06);
+    if (camera.position.distanceTo(fly.c) < 0.05) fly = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
