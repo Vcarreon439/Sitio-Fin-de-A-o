@@ -341,9 +341,48 @@ const starMat = new THREE.ShaderMaterial({
   const stars = new THREE.Points(g, starMat);
   stars.frustumCulled = false;
   scene.add(stars);
-  const moon = new THREE.Mesh(new THREE.SphereGeometry(9, 32, 16), new THREE.MeshBasicMaterial({ color: '#fff4d6', fog: false }));
-  moon.position.set(-140, 120, -220);
-  scene.add(moon);
+  // luna cálida: disco dibujado con cráteres + halo, siempre de frente a la cámara
+  const S = 512, mc = document.createElement('canvas');
+  mc.width = mc.height = S;
+  const x = mc.getContext('2d'), R = S / 2 - 4;
+  let mg = x.createRadialGradient(S * 0.42, S * 0.4, R * 0.1, S / 2, S / 2, R);
+  mg.addColorStop(0, '#fff6dc'); mg.addColorStop(0.55, '#ffe2a8'); mg.addColorStop(0.9, '#f2bd6e'); mg.addColorStop(1, '#e0a052');
+  x.fillStyle = mg; x.beginPath(); x.arc(S / 2, S / 2, R, 0, Math.PI * 2); x.fill();
+  x.save(); x.beginPath(); x.arc(S / 2, S / 2, R, 0, Math.PI * 2); x.clip();
+  // "mares" grandes y suaves
+  for (const [mx, my, mr] of [[0.38, 0.36, 0.2], [0.6, 0.3, 0.13], [0.55, 0.58, 0.17], [0.32, 0.62, 0.1], [0.7, 0.5, 0.09]]) {
+    const gg = x.createRadialGradient(S * mx, S * my, 0, S * mx, S * my, S * mr);
+    gg.addColorStop(0, 'rgba(196,130,70,.3)'); gg.addColorStop(1, 'rgba(196,130,70,0)');
+    x.fillStyle = gg; x.fillRect(0, 0, S, S);
+  }
+  // cráteres
+  let seed = 11;
+  const rr = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 20; i++) {
+    const cx = S * (0.12 + rr() * 0.76), cy = S * (0.12 + rr() * 0.76), cr = S * (0.008 + rr() * rr() * 0.05);
+    x.fillStyle = 'rgba(176,112,58,.2)'; x.beginPath(); x.arc(cx, cy, cr, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = 'rgba(255,246,220,.3)'; x.lineWidth = Math.max(1, cr * 0.22);
+    x.beginPath(); x.arc(cx + cr * 0.12, cy + cr * 0.12, cr, Math.PI * 0.1, Math.PI * 1.1); x.stroke();
+  }
+  x.restore();
+  const moonTex = new THREE.CanvasTexture(mc);
+  const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTex, fog: false, depthWrite: false }));
+  moon.scale.set(30, 30, 1);
+  moon.position.set(30, 68, -260);
+  // halo
+  const hc = document.createElement('canvas');
+  hc.width = hc.height = 256;
+  const hx = hc.getContext('2d');
+  mg = hx.createRadialGradient(128, 128, 0, 128, 128, 128);
+  mg.addColorStop(0, 'rgba(255,214,150,.55)'); mg.addColorStop(0.3, 'rgba(255,190,110,.22)'); mg.addColorStop(1, 'rgba(255,170,90,0)');
+  hx.fillStyle = mg; hx.fillRect(0, 0, 256, 256);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(hc), fog: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+  halo.scale.set(110, 110, 1);
+  halo.position.copy(moon.position).add(new THREE.Vector3(0, 0, -1));
+  scene.add(halo, moon);
+  // luz cálida de luna sobre el campo
+  moonLight.position.copy(moon.position);
+  moonLight.color.set('#ffe2b8');
 }
 
 /* ---------- cohetes ---------- */
@@ -619,6 +658,7 @@ function launch(r, delay, follow) {
   r.flying = true;
   const s = { r, delay, g: null, v: 0, peak: 16 + Math.random() * 10 };
   if (follow) {
+    if (sel === r.d.id) card.hidden = true;
     controls.autoRotate = false;
     const dir = camera.position.clone().sub(r.g.position).setY(0);
     if (dir.lengthSq() < 0.01) dir.set(0, 0, 1);
@@ -805,7 +845,10 @@ function pick(ev) {
   return hit ? hit.object.parent.userData.id : null;
 }
 let down = null;
-renderer.domElement.addEventListener('pointerdown', ev => { down = [ev.clientX, ev.clientY]; controls.autoRotate = false; fly = null; camShot = null; });
+renderer.domElement.addEventListener('pointerdown', ev => {
+  down = [ev.clientX, ev.clientY]; controls.autoRotate = false; fly = null; camShot = null;
+  if (sel && card.hidden) card.hidden = false;
+});
 renderer.domElement.addEventListener('pointerup', ev => {
   if (!down || Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 6) return;
   const id = pick(ev);
@@ -871,7 +914,16 @@ function openFromHash() {
   for (const x of rockets.values()) if (x.d.id.replace(/-/g, '').startsWith(want)) { r = x; break; }
   if (!r) { countEl.textContent = 'Ese cohete ya no está en el campo.'; return; }
   showCard(r.d.id, true);
-  setTimeout(() => { if (sel === r.d.id) launch(r, 0, true); }, 1500);
+  const go = $('#go'), id = r.d.id;
+  let n = 5;
+  const tick = () => {
+    if (sel !== id) { go.textContent = 'Lanzar'; return; }
+    if (n === 0) { go.textContent = 'Lanzar'; launch(r, 0, true); return; }
+    go.textContent = `Despega en ${n}…`;
+    n--;
+    setTimeout(tick, 1000);
+  };
+  tick();
 }
 addEventListener('hashchange', () => { if (loaded) openFromHash(); });
 
@@ -1027,7 +1079,7 @@ function frame() {
         const home = s.r.g.position.clone();
         fly = {
           t: boom, c: new THREE.Vector3(p.x + s.dir.x * 24, boom.y - 5, p.z + s.dir.z * 24),
-          k: 0.05, until: t + 2.8, next: () => flyTo(home)
+          k: 0.05, until: t + 2.8, next: () => { flyTo(home); if (sel === s.r.d.id) card.hidden = false; }
         };
       }
       scene.remove(s.g);
